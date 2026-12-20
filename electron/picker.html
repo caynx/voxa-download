@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+    <title>Ekran paylaş</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        background: #0e090c;
+        color: #fff5f5;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        font-size: 14px;
+        user-select: none;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px 12px;
+        border-bottom: 1px solid rgba(214, 184, 194, 0.11);
+      }
+      header h1 { margin: 0; font-size: 16px; font-weight: 700; }
+      header p { margin: 3px 0 0; color: #8f727d; font-size: 12px; }
+      .cancel {
+        padding: 8px 14px;
+        border: 1px solid rgba(214, 184, 194, 0.2);
+        border-radius: 9px;
+        background: transparent;
+        color: #cab5bc;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cancel:hover { background: rgba(214, 184, 194, 0.09); color: #fff; }
+      .body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 20px; }
+      h2 {
+        margin: 12px 0 8px;
+        color: #8f727d;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px;
+        border: 1px solid rgba(214, 184, 194, 0.13);
+        border-radius: 12px;
+        background: #171014;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease;
+      }
+      .card:hover { border-color: rgba(239, 68, 68, 0.7); background: #1f1319; transform: translateY(-1px); }
+      .thumb {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        background: #080607;
+        overflow: hidden;
+      }
+      .thumb img { width: 100%; height: 100%; object-fit: contain; }
+      .name { display: flex; align-items: center; gap: 7px; min-width: 0; }
+      .name img { width: 16px; height: 16px; flex-shrink: 0; border-radius: 4px; }
+      .name span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12.5px; font-weight: 600; }
+      .empty { padding: 32px; color: #8f727d; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Ekranını paylaş</h1>
+        <p>Paylaşmak istediğin ekranı veya pencereyi seç.</p>
+      </div>
+      <button type="button" class="cancel" id="cancel">Vazgeç</button>
+    </header>
+    <div class="body" id="root"><div class="empty">Kaynaklar aranıyor...</div></div>
+    <script>
+      const root = document.getElementById('root');
+      const cancel = document.getElementById('cancel');
+      cancel.addEventListener('click', () => window.voxaPicker.cancel());
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') window.voxaPicker.cancel();
+      });
+      function card(source) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'card';
+        button.title = source.name;
+        const thumb = document.createElement('div');
+        thumb.className = 'thumb';
+        if (source.thumbnail) {
+          const img = document.createElement('img');
+          img.src = source.thumbnail;
+          img.alt = '';
+          thumb.appendChild(img);
+        }
+        const name = document.createElement('div');
+        name.className = 'name';
+        if (source.appIcon) {
+          const icon = document.createElement('img');
+          icon.src = source.appIcon;
+          icon.alt = '';
+          name.appendChild(icon);
+        }
+        const label = document.createElement('span');
+        label.textContent = source.name;
+        name.appendChild(label);
+        button.appendChild(thumb);
+        button.appendChild(name);
+        button.addEventListener('click', () => window.voxaPicker.choose(source.id));
+        return button;
+      }
+      window.voxaPicker.onSources((list) => {
+        root.textContent = '';
+        const screens = list.filter((item) => item.isScreen);
+        const windows = list.filter((item) => !item.isScreen);
+        if (screens.length) {
+          const title = document.createElement('h2');
+          title.textContent = 'Ekranlar';
+          root.appendChild(title);
+          const grid = document.createElement('div');
+          grid.className = 'grid';
+          for (const item of screens) grid.appendChild(card(item));
+          root.appendChild(grid);
+        }
+        if (windows.length) {
+          const title = document.createElement('h2');
+          title.textContent = 'Pencereler';
+          root.appendChild(title);
+          const grid = document.createElement('div');
+          grid.className = 'grid';
+          for (const item of windows) grid.appendChild(card(item));
+          root.appendChild(grid);
+        }
+        if (!list.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = 'Paylaşılabilir ekran veya pencere bulunamadı.';
+          root.appendChild(empty);
+        }
+      });
+    </script>
+  </body>
+</html>

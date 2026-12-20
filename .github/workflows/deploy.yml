@@ -1,0 +1,42 @@
+name: Deploy Voxa site & installer
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build web UI + Voxa.exe
+        run: bun run scripts/build-exe.ts
+        env:
+          PATH: ${{ env.PATH }}:C:\Users\runneradmin\AppData\Local\Programs\bun
+
+      - name: Publish WPF desktop app
+        run: dotnet publish desktop/Voxa.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o desktop/bin/Release/net8.0-windows/win-x64/publish
+
+      - name: Build VoxaSetup.exe installer
+        run: bun run scripts/build-installer.ts
+
+      - name: Deploy site & installer to GitHub
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bun run deploy:site
